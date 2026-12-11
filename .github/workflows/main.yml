@@ -1,0 +1,57 @@
+
+name: Build HomeChillTPS
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Check Java
+        run: |
+          java -version
+          javac -version
+          mvn -version
+
+      - name: Find pom.xml
+        id: findpom
+        run: |
+          POM=$(find . -name pom.xml -not -path './.git/*' | head -n 1)
+          if [ -z "$POM" ]; then
+            echo "Không tìm thấy pom.xml!"
+            echo "Các file trong repository:"
+            find . -maxdepth 4 -type f | head -100
+            exit 1
+          fi
+          echo "POM=$POM" >> "$GITHUB_ENV"
+          echo "Tìm thấy: $POM"
+
+      - name: Build plugin
+        run: |
+          cd "$(dirname "$POM")"
+          mvn -B clean package
+
+      - name: Upload plugin JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: HomeChillTPS-1.0.0
+          path: '**/target/*.jar'
+          if-no-files-found: error
+          
